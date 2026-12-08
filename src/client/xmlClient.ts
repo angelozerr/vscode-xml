@@ -12,6 +12,7 @@ import * as Telemetry from '../telemetry';
 import { ClientErrorHandler } from './clientErrorHandler';
 import { getLanguageParticipants } from './languageParticipants';
 import { activateAutoInsertion, AutoInsertResult } from './autoInsertion';
+import { createEmbeddedLanguageHandler } from './embeddedLanguages';
 
 const languageParticipants = getLanguageParticipants();
 
@@ -46,9 +47,23 @@ const ActionableNotification = new NotificationType<ActionableMessage>('xml/acti
 let languageClient: LanguageClient;
 
 export async function startLanguageClient(context: ExtensionContext, executable: Executable, logfile: string, externalXmlSettings: ExternalXmlSettings, requirementsData: RequirementsData): Promise<LanguageClient> {
-
   const languageClientOptions: LanguageClientOptions = getLanguageClientOptions(logfile, externalXmlSettings, requirementsData, context);
+  const embeddedHandler = createEmbeddedLanguageHandler(context, {
+  notificationMethod: 'xml/embeddedDocuments',   // obligatoire
+  // scheme: 'embedded',                         // facultatif
+  // extensionByLanguage: { javascript: 'js' },  // facultatif
+  // diagnosticBackends: { ... },                // facultatif
+  // waitForRegionsMs: 500,                      // facultatif
+  });
+languageClientOptions.middleware = embeddedHandler.wrapMiddleware(languageClientOptions.middleware);
+
+  
+// 1. Avant la création de LanguageClient :
+
+
   languageClient = new LanguageClient('xml', 'XML Support', executable, languageClientOptions);
+  embeddedHandler.bindClient(languageClient);
+  
   //In vscode-languageclient version 9.0.0, inline completion (textDocument/inlineCompletion) is a proposed feature
   // TODO remove registerProposedFeatures once upgraded to 10.x
   languageClient.registerProposedFeatures();
