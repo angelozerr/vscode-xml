@@ -9,7 +9,7 @@
  *  Red Hat Inc. - initial API and implementation
  */
 
-import { ExtensionContext, TextDocument, window, workspace } from 'vscode';
+import { ExtensionContext, TextDocument, workspace } from 'vscode';
 
 const XML_TO_VSCODE_ENCODING = new Map<string, string>([
   ['utf-8', 'utf8'],
@@ -155,18 +155,11 @@ export function activateXmlEncodingDetection(context: ExtensionContext, supporte
   };
 
   context.subscriptions.push(
-    // Use onDidChangeActiveTextEditor instead of onDidOpenTextDocument to avoid
-    // race conditions with the language client initialization resetting encoding
-    window.onDidChangeActiveTextEditor(editor => {
-      if (editor) {
-        checkAndFixEncoding(editor.document);
-      }
-    }),
-    workspace.onDidSaveTextDocument(checkAndFixEncoding)
+    workspace.onDidOpenTextDocument(checkAndFixEncoding)
   );
 
-  // Check the currently active editor
-  if (window.activeTextEditor) {
-    checkAndFixEncoding(window.activeTextEditor.document);
+  // Check documents that were already open before this extension activated
+  for (const document of workspace.textDocuments) {
+    checkAndFixEncoding(document);
   }
 }
